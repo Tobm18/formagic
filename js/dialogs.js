@@ -504,6 +504,43 @@ export async function splitDialog(pageCount) {
   });
 }
 
+// ---------- Compression sans perte ----------
+/**
+ * Résultat de la compression. Renvoie true pour enregistrer la copie.
+ * stats : { streams, images, jpegs, duplicates, cleaned } (voir compress.js)
+ */
+export async function compressDialog({ before, after, stats = {}, dirty = false }) {
+  const gain = before > 0 ? 1 - after / before : 0;
+  const useful = gain >= 0.01 && before - after >= 1024;
+  const pct = Math.round(gain * 100);
+  const head = h('div', { class: 'compress-result' + (useful ? '' : ' none') },
+    h('div', { class: 'compress-sizes' }, h('span', {}, formatBytes(before)), h('span', { class: 'muted' }, '→'), h('b', {}, formatBytes(after))),
+    useful ? h('div', { class: 'compress-gain' }, `−${pct} %`) : null);
+  const rows = [
+    ['Flux recompressés au maximum', stats.streams],
+    ['Images compactées (pixels inchangés)', stats.images],
+    ['Photos allégées de leurs métadonnées (EXIF…)', stats.jpegs],
+    ['Éléments en double fusionnés', stats.duplicates],
+    ['Données invisibles retirées (miniatures, données d\'applications)', stats.cleaned],
+  ].filter(([, n]) => n > 0);
+  const table = h('table', { class: 'prop-table compress-stats' }, ...rows.map(([k, n]) => h('tr', {}, h('td', {}, k), h('td', {}, String(n)))));
+  const body = h('div', {},
+    h('p', { class: 'muted small', style: { margin: '0 0 4px' } }, 'Fichier d\'origine, puis copie compressée :'),
+    head,
+    useful
+      ? h('div', {}, rows.length ? table : null,
+        h('p', { class: 'muted small', style: { margin: '12px 0 0' } }, 'Compression sans perte : textes, images et mise en page restent identiques au pixel près. Le fichier d\'origine n\'est pas modifié.'),
+        dirty ? h('p', { class: 'muted small', style: { margin: '6px 0 0' } }, 'La copie contient aussi vos modifications non enregistrées.') : null)
+      : h('p', { style: { margin: '12px 0 0' } }, 'Ce PDF est déjà optimisé : il ne peut pas être réduit davantage sans perte de qualité.'),
+    useful ? null : h('p', { class: 'muted small', style: { margin: '6px 0 0' } }, 'Pour aller plus loin, il faudrait réduire la qualité des images, ce que Formagic ne fait pas.'));
+  return openDialog({
+    title: 'Compresser le PDF', body, width: 460,
+    buttons: useful
+      ? [{ label: 'Annuler', value: false }, { label: 'Enregistrer la copie…', value: true, primary: true }]
+      : [{ label: 'Fermer', value: false, primary: true }],
+  });
+}
+
 // ---------- PDF scanné : conversion du texte (OCR) ----------
 /** Prévient que le texte scanné va être converti et demande quoi convertir. Renvoie 'doc' | 'page' | 'line' | null. */
 export async function scanConvertDialog({ scannedPages = 1 } = {}) {

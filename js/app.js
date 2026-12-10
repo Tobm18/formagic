@@ -1115,6 +1115,34 @@ async function save({ as = false, flatten = false } = {}) {
   toast(`Enregistré : ${target?.name || doc.name} (${formatBytes(bytes.length)})`);
 }
 
+/** Copie compressée sans perte : on compresse d'abord pour montrer le gain, puis on propose d'enregistrer. */
+async function saveCompressed() {
+  if (!S.doc) return;
+  A.commitEditor();
+  const doc = S.doc;
+  const before = doc.origBytes?.length || doc.size || doc.bytes.length;
+  const stats = {};
+  let bytes;
+  try {
+    bytes = await withLoading('Compression du PDF…', (p) => OPS.exportPdf({ compress: true, stats, onProgress: p }));
+  } catch (e) {
+    console.error(e);
+    toast('La compression a échoué : ' + e.message, { type: 'error', timeout: 8000 });
+    return;
+  }
+  if (S.doc !== doc) return;
+  if (!(await D.compressDialog({ before, after: bytes.length, stats, dirty: S.dirty }))) return;
+  const name = suggestedName(' (compressé)');
+  try {
+    const r = await saveWithPicker(new Blob([bytes], { type: 'application/pdf' }), name, PDF_TYPES);
+    if (r === 'cancel') return;
+    toast(`Copie compressée enregistrée : ${r?.name || name} (${formatBytes(bytes.length)})`);
+  } catch (e) {
+    console.error(e);
+    toast("L'enregistrement a échoué : " + e.message, { type: 'error', timeout: 8000 });
+  }
+}
+
 async function exportImages(indices) {
   if (!S.doc) return;
   const bytes = await withLoading('Préparation…', () => OPS.exportPdf({ noEncrypt: true }));
@@ -1343,6 +1371,7 @@ $('#btnFile').onclick = (e) => {
     { label: 'Enregistrer', icon: 'save', kbd: 'Ctrl+S', disabled: dis, run: () => save() },
     { label: 'Enregistrer sous…', icon: 'download', kbd: 'Ctrl+Maj+S', disabled: dis, run: () => save({ as: true }) },
     { label: 'Enregistrer une copie aplatie (formulaires figés)…', icon: 'layers', disabled: dis, run: () => save({ flatten: true }) },
+    { label: 'Enregistrer une copie compressée (sans perte)…', icon: 'compress', disabled: dis, run: saveCompressed },
     { label: 'Télécharger l\'original (sans modifications)', icon: 'download', disabled: dis, run: () => downloadBlob(new Blob([S.doc.origBytes], { type: 'application/pdf' }), S.doc.name) },
     '-',
     { label: 'Exporter la page actuelle en PNG…', icon: 'image', disabled: dis, run: () => exportImages([viewer.currentPageNumber - 1]) },

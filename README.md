@@ -106,6 +106,26 @@ par une extension sans votre accord : au premier Ctrl+S, le sélecteur propose l
 pour l'écraser. Formagic s'en souvient : les Ctrl+S suivants, et ceux des prochaines ouvertures de ce fichier,
 l'enregistrent directement (Chrome peut seulement demander d'autoriser la modification).
 
+## Compresser un PDF (sans perte)
+
+Menu Fichier › **Enregistrer une copie compressée (sans perte)…** : Formagic compresse le document (avec vos
+modifications), affiche la taille avant / après et ce qui a été fait, puis propose d'enregistrer la copie
+(« nom (compressé).pdf »). Le fichier d'origine n'est pas modifié. Rien de ce qui s'affiche ou s'imprime ne change :
+les pages restent **identiques au pixel près**, aucune image n'est rééchantillonnée ni recompressée en JPEG.
+
+- tous les flux sont recompressés au niveau maximal (Deflate 9), y compris ceux qui ne l'étaient pas ou étaient en ASCII ;
+- les images en pixels bruts reçoivent un prédicteur PNG (même principe qu'un PNG optimisé) ;
+- les photos JPEG perdent leurs métadonnées internes (EXIF, aperçus, commentaires), l'image elle-même est intacte ;
+- les éléments identiques (images, polices, profils couleur répétés) sont fusionnés, les objets inutilisés supprimés,
+  ainsi que les anciennes révisions du fichier ;
+- les données sans effet sur l'affichage sont retirées : miniatures de pages, données privées d'applications
+  (PieceInfo, ex. Illustrator), métadonnées XMP des images et des polices ;
+- la structure est compactée (flux d'objets et table des références compressée).
+
+Le gain dépend du fichier : important sur les PDF mal optimisés (images brutes, doublons, données d'édition), faible
+sur un PDF déjà compact ; Formagic l'indique alors (« déjà optimisé »). Une signature numérique éventuelle n'est plus
+valide dans la copie, comme après tout enregistrement.
+
 ## Performances (écran 4K)
 
 - ⋮ › Paramètres › **Qualité d'affichage** : « Équilibrée » ou « Performance » si le défilement manque de fluidité.
@@ -124,7 +144,8 @@ l'enregistrent directement (Chrome peut seulement demander d'autoriser la modifi
 L'extension est du JavaScript (modules ES) sans étape de compilation : le dossier du dépôt se charge tel quel dans
 Chrome. Les bibliothèques sont fournies dans `lib/` ([PDF.js](https://github.com/mozilla/pdf.js) pour l'affichage,
 [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) pour l'écriture, [Tesseract.js](https://github.com/naptha/tesseract.js)
-pour la reconnaissance du texte des scans, chargé seulement quand on modifie un scan).
+pour la reconnaissance du texte des scans, chargé seulement quand on modifie un scan, [fflate](https://github.com/101arrowz/fflate)
+pour la compression Deflate au niveau maximal).
 
 | Dossier / fichier | Rôle |
 |---|---|
@@ -134,6 +155,7 @@ pour la reconnaissance du texte des scans, chargé seulement quand on modifie un
 | `js/formdetect.js` | Détection heuristique des champs de formulaire |
 | `js/profile.js`, `js/store.js`, `js/backup.js` | Profil de remplissage, stockage local (IndexedDB), export / import des données |
 | `js/ocr.js` | Reconnaissance du texte des PDF scannés (Tesseract) et choix de la police ressemblante |
+| `js/compress.js` | Compression sans perte (recompression des flux, images, doublons, nettoyage) |
 | `dev/` | Serveur de test, génération des PDF de test et des icônes, packaging (non inclus dans le paquet) |
 
 Hors extension, avec Node 22 ou plus récent :
@@ -148,6 +170,7 @@ Formulaires de test : `node dev/make-form-test.mjs` (formulaire vierge `flatform
 `node dev/make-filled-test.mjs` (même formulaire rempli par « un autre logiciel » : `flatform-rempli.pdf`).
 Les autres PDF de test se régénèrent avec `node dev/make-test-pdfs.mjs` (après `npm install` dans `dev/`).
 PDF scanné de test (`scanned.pdf`) : `node dev/make-scan-test.mjs` (nécessite Playwright et Chromium).
+PDF lourd pour la compression (`heavy.pdf`) : `node dev/make-compress-test.mjs` (idem).
 Chaque champ détecté porte `src` : la règle qui l'a produit. Placez dans `dev/test/local/` (ignoré par git) les PDF
 réels qui servent à vérifier la détection, notamment des documents longs sans formulaire, pour repérer les faux champs
 (sommaire, tableaux, encadrés, schémas, graphiques).

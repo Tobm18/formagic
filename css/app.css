@@ -407,6 +407,13 @@ dialog#dlg::backdrop { background: rgba(10, 12, 18, .45); }
 kbd { font: 11px ui-monospace, Consolas, monospace; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel-2); }
 .prop-table td { padding: 3px 8px 3px 0; vertical-align: top; }
 .prop-table td:first-child { color: var(--muted); white-space: nowrap; }
+.compress-result { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 12px; margin-bottom: 12px; border-radius: 10px; background: var(--accent-soft); }
+.compress-sizes { display: flex; align-items: baseline; gap: 8px; font-size: 16px; }
+.compress-gain { font-size: 20px; font-weight: 700; color: var(--accent); }
+.compress-result.none { background: color-mix(in srgb, var(--line) 55%, transparent); }
+.compress-stats { width: 100%; }
+.compress-stats td:first-child { white-space: normal; }
+.compress-stats td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---------- Notifications ---------- */
 #toasts { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }

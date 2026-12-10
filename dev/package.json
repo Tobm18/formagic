@@ -8,6 +8,7 @@
     "serve": "node serve.mjs",
     "test-pdfs": "node make-test-pdfs.mjs && node make-form-test.mjs && node make-filled-test.mjs",
     "scan-pdf": "node make-scan-test.mjs",
+    "heavy-pdf": "node make-compress-test.mjs",
     "icons": "node make-icons.mjs",
     "package": "node package.mjs"
   },

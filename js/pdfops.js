@@ -13,6 +13,7 @@ import {
 import { hexToRgb01, canvasToBlob, normalizeImage, sniffImageMime, loadImage } from './util.js';
 import { renderPageToCanvas, pdfjsLib } from './pdfcore.js';
 import { pageNumberText, pageNumberPos } from './annotations.js';
+import { compressDoc } from './compress.js';
 
 export { PageSizes };
 
@@ -210,9 +211,20 @@ function endLayer(page) {
 
 /**
  * Exporte le document courant : formulaires remplis + annotations aplaties + réglages du document.
- * options : { flattenForms, pagesSubset (indices), noEncrypt, onProgress }
+ * options : { flattenForms, pagesSubset (indices), noEncrypt, onProgress,
+ *   compress (compression sans perte, statistiques dans options.stats) }
  */
 export async function exportPdf(options = {}) {
+  if (options.compress) {
+    // pages : 40 % de la progression, compression : le reste
+    const outer = options.onProgress;
+    let building = true;
+    options = { ...options, onProgress: (p) => { if (building) outer?.(p * 0.4); } };
+    options.afterBuild = async (doc) => {
+      building = false;
+      Object.assign(options.stats ||= {}, await compressDoc(doc, { onProgress: (p) => outer?.(0.4 + p * 0.6) }));
+    };
+  }
   const { doc: D } = S;
   let bytes = D.bytes;
   if (D.pdf.annotationStorage?.size > 0) {
@@ -322,6 +334,7 @@ export async function exportPdf(options = {}) {
     const pages = await out.copyPages(doc, options.pagesSubset);
     pages.forEach((p) => out.addPage(p));
   }
+  if (options.afterBuild) await options.afterBuild(out); // avant le chiffrement
   const pr = ds.protect;
   if (pr && !options.noEncrypt && (pr.userPassword || pr.ownerPassword)) {
     out.encrypt({
